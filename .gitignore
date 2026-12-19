@@ -1,0 +1,10 @@
+/build/
+**/build-*/
+*.pro.user*
+*.user
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal

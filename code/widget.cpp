@@ -17,6 +17,7 @@
 #include <QBrush>
 #include <QListWidgetItem>
 #include <QPainterPath>
+#include <QStyleOption>
 
 Widget::Widget(QWidget *parent) : QWidget(parent) {
     // 设置窗口属性
@@ -81,13 +82,6 @@ Widget::Widget(QWidget *parent) : QWidget(parent) {
     rootLot->addWidget(titleBar);
     rootLot->addWidget(ui);
 
-    // 显示加载状态
-    ui->showLoading();
-    weather->fetchWeather();
-
-    ui->showTipsLoading();
-    tips->fetchQuote();
-
     // 刷新数据
     refreshMemo();
 
@@ -95,6 +89,7 @@ Widget::Widget(QWidget *parent) : QWidget(parent) {
     connect(weather, &WeatherUpdate::loadingStarted, ui, &WidgetLayout::showLoading);
     connect(ui->getUpDateBtn(), &QToolButton::clicked, weather, &WeatherUpdate::fetchWeather);
     connect(weather, &WeatherUpdate::weatherReady, ui, &WidgetLayout::setWeatherInfo);
+    weather->fetchWeather();
 
     // 连接Tips相关信号
     connect(tips, &TipsUpdate::tipsLoadingStarted, ui, &WidgetLayout::showTipsLoading);
@@ -103,6 +98,7 @@ Widget::Widget(QWidget *parent) : QWidget(parent) {
         ui->setTipsInfo(pix, text);
         refreshDayTip();
     });
+    tips->fetchQuote();
 
     // 连接重要日按钮信号
     if (ui->getAddDayBtn()) {

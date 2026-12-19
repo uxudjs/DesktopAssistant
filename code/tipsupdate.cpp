@@ -1,63 +1,52 @@
 #include "tipsupdate.h"
 #include <QRandomGenerator>
-#include <QDateTime>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include <QDir>
+#include <QTimer>
+#include <QColor>
 
-TipsUpdate::TipsUpdate(QObject *parent) : QObject(parent) {}
+TipsUpdate::TipsUpdate(QObject *parent)
+    : QObject(parent), manager(new QNetworkAccessManager(this)) {
+    connect(manager, &QNetworkAccessManager::finished, this, &TipsUpdate::handleReply);
+}
 
 TipsUpdate::~TipsUpdate() {}
 
 // 启动获取Tips数据
 void TipsUpdate::fetchQuote() {
+    if (fetching) return;
+    fetching = true;
     emit tipsLoadingStarted();
 
-    imageDone = false;
-    quoteDone = false;
-
-    // 随机选择图片索引(1-24)
-    int idx = QRandomGenerator::global()->bounded(1, 25);
-    if (idx < 1 || idx > 24) {
-        idx = 1;
+    const QDir directory(":/img/img/tipsimg");
+    const QStringList images = directory.entryList({"*.jpg"}, QDir::Files);
+    tipsPix = QPixmap();
+    if (!images.isEmpty()) {
+        const int i = QRandomGenerator::global()->bounded(int(images.size()));
+        tipsPix.load(directory.filePath(images.at(i)));
     }
-
-    QString path = QString(":/img/img/tipsimg/%1.jpg").arg(idx);
-    tipsPix = QPixmap(path);
-
-    // 图片加载失败时使用默认图片
     if (tipsPix.isNull()) {
-        tipsPix = QPixmap(":/img/img/tipsimg/1.jpg");
-        if (tipsPix.isNull()) {
-            // 如果默认图片也失败，保持为空
-        }
+        tipsPix = QPixmap(320, 180);
+        tipsPix.fill(QColor("#E7F1F8"));
     }
-
-    imageDone = true;
-    checkAndEmit();
-
-    // 异步获取引言
-    manager = new QNetworkAccessManager(this);
-    connect(manager, &QNetworkAccessManager::finished, this, &TipsUpdate::handleReply);
 
     QNetworkRequest request(QUrl("https://uapis.cn/api/say"));
     request.setAttribute(QNetworkRequest::HttpPipeliningAllowedAttribute, true);
-    manager->get(request);
+    auto *reply = manager->get(request);
+    QTimer::singleShot(15000, reply, &QNetworkReply::abort);
 }
 
 // 处理网络回复
 void TipsUpdate::handleReply(QNetworkReply *reply) {
     if (!reply) {
         tipsText = "网络错误: 回复为空";
-        quoteDone = true;
-        checkAndEmit();
+        finishQuote();
         return;
     }
 
     if (reply->error() != QNetworkReply::NoError) {
         tipsText = "网络错误: " + reply->errorString();
         reply->deleteLater();
-        quoteDone = true;
-        checkAndEmit();
+        finishQuote();
         return;
     }
 
@@ -70,13 +59,10 @@ void TipsUpdate::handleReply(QNetworkReply *reply) {
         tipsText = QString::fromUtf8(data);
     }
 
-    quoteDone = true;
-    checkAndEmit();
+    finishQuote();
 }
 
-// 检查并发出完成信号
-void TipsUpdate::checkAndEmit() {
-    if (imageDone && quoteDone) {
-        emit tipsReady(tipsPix, tipsText);
-    }
+void TipsUpdate::finishQuote() {
+    fetching = false;
+    emit tipsReady(tipsPix, tipsText);
 }

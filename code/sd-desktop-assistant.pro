@@ -45,3 +45,11 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 RESOURCES += \
     img.qrc \
     resources.qrc
+
+# Package only the optional backgrounds installed at configure time.
+tipImages.files = $$files($$PWD/img/tipsimg/*.jpg)
+!isEmpty(tipImages.files) {
+    tipImages.base = $$PWD/img/tipsimg
+    tipImages.prefix = /img/img/tipsimg
+    RESOURCES += tipImages
+}

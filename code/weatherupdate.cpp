@@ -1,28 +1,43 @@
 #include "weatherupdate.h"
+#include <QRegularExpression>
+#include <QTimer>
 
-WeatherUpdate::WeatherUpdate(QObject *parent) : QObject(parent) {}
+WeatherUpdate::WeatherUpdate(QObject *parent, QNetworkAccessManager *network)
+    : QObject(parent), manager(network ? network : new QNetworkAccessManager(this)) {}
 
 WeatherUpdate::~WeatherUpdate() {}
 
-// 启动天气获取
 void WeatherUpdate::fetchWeather() {
-    emit loadingStarted();
+    if (fetching) return;
+    const QByteArray apiKey = qgetenv("QWEATHER_API_KEY").trimmed();
+    const QString host = qEnvironmentVariable("QWEATHER_API_HOST", "mu759fccxy.re.qweatherapi.com")
+                             .trimmed().toLower();
+    static const QRegularExpression apiHost(R"(^(?:[a-z0-9-]+\.)+qweatherapi\.com$)");
+    if (apiKey.isEmpty() || apiKey.contains('\r') || apiKey.contains('\n')
+        || !apiHost.match(host).hasMatch()) {
+        for (auto &day : futureWeather) day = QStringLiteral("天气未配置");
+        const QString prompt = apiHost.match(host).hasMatch()
+            ? QStringLiteral("请设置 QWEATHER_API_KEY") : QStringLiteral("请检查 QWEATHER_API_HOST");
+        emit weatherReady(prompt, QPixmap(), futureWeather);
+        return;
+    }
 
-    // 初始化网络管理器
-    manager = new QNetworkAccessManager(this);
+    fetching = true;
     baseDone = false;
     allDone = false;
-
-    // 创建实况天气请求
-    QNetworkRequest baseRequest(QUrl("https://mu759fccxy.re.qweatherapi.com/v7/weather/now?location="
-                                     + code + "&key=" + key));
-    baseReply = manager->get(baseRequest);
+    emit loadingStarted();
+    auto get = [&](const QString &endpoint) {
+        const QUrl url(QStringLiteral("https://%1/v7/weather/%2?location=%3").arg(host, endpoint, code));
+        QNetworkRequest request(url);
+        request.setRawHeader("X-QW-Api-Key", apiKey);
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+        auto *reply = manager->get(request);
+        QTimer::singleShot(15000, reply, &QNetworkReply::abort);
+        return reply;
+    };
+    baseReply = get(QStringLiteral("now"));
+    allReply = get(QStringLiteral("7d"));
     connect(baseReply, &QNetworkReply::finished, this, &WeatherUpdate::baseWeather);
-
-    // 创建预报天气请求
-    QNetworkRequest allRequest(QUrl("https://mu759fccxy.re.qweatherapi.com/v7/weather/7d?location="
-                                    + code + "&key=" + key));
-    allReply = manager->get(allRequest);
     connect(allReply, &QNetworkReply::finished, this, &WeatherUpdate::allWeather);
 }
 
@@ -43,7 +58,7 @@ void WeatherUpdate::baseWeather() {
 
     // 解析JSON数据
     QJsonDocument baseDoc = QJsonDocument::fromJson(baseData);
-    if (!baseDoc.isObject()) {
+    if (baseDoc.object()["now"].toObject().isEmpty()) {
         nowInfo = "无法解析当前天气数据！";
         nowPix = QPixmap();
         baseDone = true;
@@ -95,15 +110,9 @@ void WeatherUpdate::baseWeather() {
     else hasIcon = false;
 
     // 加载天气图标
-    if (hasIcon) {
-        nowPix = QPixmap(imgUrl);
-        baseDone = true;
-        checkAndEmit();
-    } else {
-        nowPix = QPixmap();
-        baseDone = true;
-        checkAndEmit();
-    }
+    nowPix = hasIcon ? QPixmap(imgUrl) : QPixmap();
+    baseDone = true;
+    checkAndEmit();
 }
 
 // 处理预报天气回复
@@ -124,7 +133,7 @@ void WeatherUpdate::allWeather() {
 
     // 解析JSON数据
     QJsonDocument allDoc = QJsonDocument::fromJson(allData);
-    if (!allDoc.isObject()) {
+    if (!allDoc.object()["daily"].isArray()) {
         for (int i = 0; i < 4; ++i) {
             futureWeather[i] = "无法解析预报数据！";
         }
@@ -186,6 +195,7 @@ void WeatherUpdate::allWeather() {
 // 检查并发出完成信号
 void WeatherUpdate::checkAndEmit() {
     if (baseDone && allDone) {
+        fetching = false;
         emit weatherReady(nowInfo, nowPix, futureWeather);
     }
 }

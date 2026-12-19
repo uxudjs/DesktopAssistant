@@ -18,7 +18,8 @@ class WeatherUpdate : public QObject {
 
 public:
     // 构造函数
-    explicit WeatherUpdate(QObject *parent = nullptr);
+    // An optional external manager must outlive this object.
+    explicit WeatherUpdate(QObject *parent = nullptr, QNetworkAccessManager *network = nullptr);
 
     // 析构函数
     ~WeatherUpdate();
@@ -48,7 +49,7 @@ private:
     // 城市信息
     QString name = "金水区";
     QString code = "101180112";
-    QString key = "your key !"; //更换为自己的和风天气api key！
+    bool fetching = false;
 
     // 天气图标路径
     QString cma = ":/img/img/weather/";

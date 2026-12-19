@@ -34,6 +34,18 @@ Desktop Assistant 是一个基于 Qt 的桌面助手应用，提供天气预报�
 ### 备忘录管理界面
 <img src="images/memo_module.png" alt="备忘录管理界面" width="30%">
 
+## 构建与测试
+
+使用 Qt 6、C++17、qmake 和 SQLite 驱动。可用 Qt Creator 打开 `code/sd-desktop-assistant.pro` 构建。Linux 可在仓库根目录执行以下命令。
+
+```sh
+mkdir -p build/app build/tests
+(cd build/app && qmake6 ../../code/sd-desktop-assistant.pro && make -j2)
+(cd build/tests && qmake6 ../../tests/weather.pro && make -j2 && QT_QPA_PLATFORM=offscreen ./weather-tests)
+```
+
+天气测试使用本地模拟回复，不需要真实凭据或网络。格言背景图为可选资源。若有自备的 JPG 图片，放到 `code/img/tipsimg/` 后重新运行 qmake 即可。没有图片时使用浅色背景。
+
 ## 使用指南
 1. **启动应用**：运行可执行文件，自动加载天气和格言数据。
 2. **天气刷新**：点击天气模块的更新按钮。
@@ -42,8 +54,9 @@ Desktop Assistant 是一个基于 Qt 的桌面助手应用，提供天气预报�
 5. **数据库位置**：数据存储在 `%APPDATA%/MyOrg/sd-desktop-assistant/data.db`。
 
 **注意**：
-1、网络功能需要互联网连接。
-2、需要修改weather_update.h中修改自己的和风天气api密钥。
+- 天气和格言需要网络。每个模块同时只允许一次刷新，单次请求最多等待 15 秒。
+- 在 Qt Creator 的运行环境或启动应用的进程环境设置 `QWEATHER_API_KEY`。使用自己的和风天气项目时，同时设置 `QWEATHER_API_HOST` 为控制台提供的主机名，只填写域名，例如 `your-project.re.qweatherapi.com`。省略主机名时沿用原来的项目主机。
+- 密钥通过 [X-QW-Api-Key 请求头](https://dev.qweather.com/docs/configuration/authentication/) 发送。未设置密钥时天气模块会提示配置，其他模块仍可使用。不要将凭据保存到源文件、共享构建配置或日志。
 
 ## 作者
 [uxudjs](https://github.com/uxudjs)

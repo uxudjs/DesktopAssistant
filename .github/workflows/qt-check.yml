@@ -1,0 +1,33 @@
+name: Qt build and offline weather tests
+on:
+  push:
+    branches: [main]
+    paths: ['code/**', 'tests/**', '.github/workflows/qt-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-qpa-plugins libqt6sql6-sqlite
+      - name: Compile the application
+        run: |
+          mkdir -p build/app
+          cd build/app
+          qmake6 ../../code/sd-desktop-assistant.pro
+          make -j2
+      - name: Test without live credentials or external requests
+        run: |
+          mkdir -p build/tests
+          cd build/tests
+          qmake6 ../../tests/weather.pro
+          make -j2
+          QT_QPA_PLATFORM=offscreen ./weather-tests

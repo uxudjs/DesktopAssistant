@@ -26,15 +26,13 @@ private slots:
     void handleReply(QNetworkReply *reply);
 
 private:
-    // 检查并发出完成信号
-    void checkAndEmit();
+    void finishQuote();
 
     // 网络管理器
     QNetworkAccessManager *manager;
 
     // 完成标志
-    bool imageDone = false;
-    bool quoteDone = false;
+    bool fetching = false;
 
     // 存储图片和文本
     QPixmap tipsPix;

@@ -225,7 +225,7 @@ void WidgetLayout::setWeatherInfo(const QString &info, const QPixmap &pix, const
         nowimglbl->setPixmap(pix.scaled(80, 80));
         nowimglbl->setAlignment(Qt::AlignCenter);
     } else {
-        nowimglbl->setText("图片错误");
+        nowimglbl->clear();
     }
 
     // 设置未来天气信息
