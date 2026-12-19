@@ -4,10 +4,8 @@
 #include <QTimer>
 #include <QColor>
 
-TipsUpdate::TipsUpdate(QObject *parent)
-    : QObject(parent), manager(new QNetworkAccessManager(this)) {
-    connect(manager, &QNetworkAccessManager::finished, this, &TipsUpdate::handleReply);
-}
+TipsUpdate::TipsUpdate(QObject *parent, QNetworkAccessManager *network)
+    : QObject(parent), manager(network ? network : new QNetworkAccessManager(this)) {}
 
 TipsUpdate::~TipsUpdate() {}
 
@@ -32,6 +30,7 @@ void TipsUpdate::fetchQuote() {
     QNetworkRequest request(QUrl("https://uapis.cn/api/say"));
     request.setAttribute(QNetworkRequest::HttpPipeliningAllowedAttribute, true);
     auto *reply = manager->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] { handleReply(reply); });
     QTimer::singleShot(15000, reply, &QNetworkReply::abort);
 }
 

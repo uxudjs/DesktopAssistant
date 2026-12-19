@@ -126,8 +126,7 @@ Widget::Widget(QWidget *parent) : QWidget(parent) {
                 return;
             }
 
-            QString title = item->text();
-            int id = memoMgr->getIdByTitle(title);
+            const int id = item->data(Qt::UserRole).toInt();
             if (id <= 0) {
                 QMessageBox::warning(this, "错误", "无效备忘录 ID！");
                 return;
@@ -174,11 +173,19 @@ void Widget::paintEvent(QPaintEvent *event) {
     QWidget::paintEvent(event);
 }
 
+static QPoint globalPoint(const QMouseEvent *event) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return event->globalPosition().toPoint();
+#else
+    return event->globalPos();
+#endif
+}
+
 // 鼠标按下事件
 void Widget::mousePressEvent(QMouseEvent *event) {
     if (event->button() == Qt::LeftButton && event->pos().y() < 30) {
         isDragging = true;
-        dragPosition = event->globalPos() - frameGeometry().topLeft();
+        dragPosition = globalPoint(event) - frameGeometry().topLeft();
         event->accept();
     }
 }
@@ -186,7 +193,7 @@ void Widget::mousePressEvent(QMouseEvent *event) {
 // 鼠标移动事件
 void Widget::mouseMoveEvent(QMouseEvent *event) {
     if (isDragging && (event->buttons() & Qt::LeftButton)) {
-        move(event->globalPos() - dragPosition);
+        move(globalPoint(event) - dragPosition);
         event->accept();
     }
 }
@@ -218,17 +225,14 @@ void Widget::refreshDayTip() {
 void Widget::refreshMemo() {
     ui->getMemoTable()->clear();
 
-    auto memos = memoMgr->listMemos();
-    int row = 0;
-
-    for (const auto &title : memos) {
-        if (title.trimmed().isEmpty()) continue;
-
-        ui->getMemoTable()->addItem(title);
-        if (++row >= 3) break;
+    const auto memos = memoMgr->recentMemos();
+    for (const auto &memo : memos) {
+        auto *item = new QListWidgetItem(memo.second, ui->getMemoTable());
+        item->setData(Qt::UserRole, memo.first);
     }
 
-    if (ui->getMemoTable()->count() == 0) {
-        ui->getMemoTable()->addItem("暂无备忘录记录");
+    if (memos.isEmpty()) {
+        auto *placeholder = new QListWidgetItem("暂无备忘录记录", ui->getMemoTable());
+        placeholder->setFlags(Qt::NoItemFlags);
     }
 }

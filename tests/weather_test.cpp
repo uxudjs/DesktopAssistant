@@ -1,4 +1,5 @@
 #include "weatherupdate.h"
+#include "tipsupdate.h"
 #include <QTest>
 #include <cstring>
 
@@ -116,6 +117,30 @@ private slots:
         QVERIFY(reports.last().contains("22"));
         QVERIFY(fourth.contains("23"));
         QVERIFY(hasIcon);
+    }
+
+    void quoteRefreshAndFallback() {
+        FakeManager net;
+        TipsUpdate tips(nullptr, &net);
+        QStringList reports;
+        QPixmap background;
+        connect(&tips, &TipsUpdate::tipsReady, this,
+                [&](const QPixmap &pix, const QString &text) {
+                    reports << text;
+                    background = pix;
+                });
+        tips.fetchQuote();
+        tips.fetchQuote();
+        QCOMPARE(net.replies.size(), 1);
+        net.replies.at(0)->abort();
+        QCOMPARE(reports.size(), 1);
+        QVERIFY(reports.first().contains("simulated failure"));
+        QVERIFY(!background.isNull());
+        tips.fetchQuote();
+        QCOMPARE(net.replies.size(), 2);
+        net.replies.at(1)->complete("sample");
+        QCOMPARE(reports.size(), 2);
+        QCOMPARE(reports.last(), QString("sample"));
     }
 
     void deadline() {

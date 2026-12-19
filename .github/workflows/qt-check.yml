@@ -1,4 +1,4 @@
-name: Qt build and offline weather tests
+name: Qt build and offline regression tests
 on:
   push:
     branches: [main]
@@ -31,3 +31,10 @@ jobs:
           qmake6 ../../tests/weather.pro
           make -j2
           QT_QPA_PLATFORM=offscreen ./weather-tests
+      - name: Test duplicate records in an isolated SQLite database
+        run: |
+          mkdir -p build/records
+          cd build/records
+          qmake6 ../../tests/records.pro
+          make -j2
+          QT_QPA_PLATFORM=offscreen timeout 30s ./records-tests

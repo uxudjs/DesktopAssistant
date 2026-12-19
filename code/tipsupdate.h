@@ -12,7 +12,7 @@ class TipsUpdate : public QObject {
 
 public:
     // 构造函数
-    explicit TipsUpdate(QObject *parent = nullptr);
+    explicit TipsUpdate(QObject *parent = nullptr, QNetworkAccessManager *network = nullptr);
 
     // 析构函数
     ~TipsUpdate();

@@ -39,12 +39,13 @@ Desktop Assistant 是一个基于 Qt 的桌面助手应用，提供天气预报�
 使用 Qt 6、C++17、qmake 和 SQLite 驱动。可用 Qt Creator 打开 `code/sd-desktop-assistant.pro` 构建。Linux 可在仓库根目录执行以下命令。
 
 ```sh
-mkdir -p build/app build/tests
+mkdir -p build/app build/tests build/records
 (cd build/app && qmake6 ../../code/sd-desktop-assistant.pro && make -j2)
 (cd build/tests && qmake6 ../../tests/weather.pro && make -j2 && QT_QPA_PLATFORM=offscreen ./weather-tests)
+(cd build/records && qmake6 ../../tests/records.pro && make -j2 && QT_QPA_PLATFORM=offscreen ./records-tests)
 ```
 
-天气测试使用本地模拟回复，不需要真实凭据或网络。格言背景图为可选资源。若有自备的 JPG 图片，放到 `code/img/tipsimg/` 后重新运行 qmake 即可。没有图片时使用浅色背景。
+备忘录与重要日测试使用独立的 SQLite 测试库，覆盖同名记录的选择、修改、删除和首页显示条数。天气与格言测试使用本地模拟回复，不需要真实凭据或网络。格言背景图为可选资源。若有自备的 JPG 图片，放到 `code/img/tipsimg/` 后重新运行 qmake 即可。没有图片时使用浅色背景。
 
 ## 使用指南
 1. **启动应用**：运行可执行文件，自动加载天气和格言数据。

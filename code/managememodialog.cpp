@@ -83,7 +83,7 @@ void ManageMemoDialog::reload() {
     table->setRowCount(0);
 
     QSqlQuery q(DataBaseManager::instance()->db());
-    if (!q.exec("SELECT id, title FROM memo ORDER BY title ASC")) {
+    if (!q.exec("SELECT id, title FROM memo ORDER BY title ASC, id ASC")) {
         QMessageBox::critical(this, "数据库错误", q.lastError().text());
         return;
     }
@@ -93,7 +93,9 @@ void ManageMemoDialog::reload() {
         if (q.value(1).toString().isEmpty()) continue;
 
         table->insertRow(row);
-        table->setItem(row, 0, new QTableWidgetItem(q.value(1).toString()));
+        auto *titleItem = new QTableWidgetItem(q.value(1).toString());
+        titleItem->setData(Qt::UserRole, q.value(0).toInt());
+        table->setItem(row, 0, titleItem);
         ++row;
     }
 
@@ -116,11 +118,8 @@ void ManageMemoDialog::locate(int id) {
         auto *item = table->item(i, 0);
         if (!item) continue;
 
-        QString title = item->text();
-        int memoId = m_mgr->getIdByTitle(title);
-        if (memoId == id) {
+        if (item->data(Qt::UserRole).toInt() == id) {
             table->setCurrentCell(i, 0);
-            showContent(i);
             break;
         }
     }
@@ -162,8 +161,7 @@ void ManageMemoDialog::removeMemo() {
     auto *item = table->item(row, 0);
     if (!item) return;
 
-    QString title = item->text();
-    int id = m_mgr->getIdByTitle(title);
+    const int id = item->data(Qt::UserRole).toInt();
     if (id <= 0) {
         QMessageBox::warning(this, "错误", "无效ID！");
         return;
@@ -187,7 +185,7 @@ void ManageMemoDialog::showContent(int row) {
     if (!item) return;
 
     QString title = item->text();
-    int id = m_mgr->getIdByTitle(title);
+    const int id = item->data(Qt::UserRole).toInt();
     if (id <= 0) {
         content->clear();
         titleEdit->clear();

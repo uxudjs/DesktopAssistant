@@ -30,15 +30,12 @@ bool MemoManager::addMemo(const QString &title, const QString &content) {
     return true;
 }
 
-// 获取备忘录标题列表
-QStringList MemoManager::listMemos() {
-    QStringList list;
-    QSqlQuery q("SELECT title FROM memo ORDER BY id DESC", m_db);
-
+QList<QPair<int, QString>> MemoManager::recentMemos() const {
+    QList<QPair<int, QString>> list;
+    QSqlQuery q("SELECT id, title FROM memo WHERE trim(title) <> '' ORDER BY id DESC LIMIT 3", m_db);
     while (q.next()) {
-        list.append(q.value(0).toString());
+        list.append({q.value(0).toInt(), q.value(1).toString()});
     }
-
     return list;
 }
 
@@ -95,21 +92,4 @@ bool MemoManager::updateMemo(int id, const QString &newTitle, const QString &new
     }
 
     return q.numRowsAffected() > 0;
-}
-
-// 根据标题获取ID
-int MemoManager::getIdByTitle(const QString &title) {
-    if (title.trimmed().isEmpty()) {
-        return -1;
-    }
-
-    QSqlQuery q(m_db);
-    q.prepare("SELECT id FROM memo WHERE title = ? LIMIT 1");
-    q.addBindValue(title.trimmed());
-
-    if (!q.exec() || !q.next()) {
-        return -1;
-    }
-
-    return q.value(0).toInt();
 }

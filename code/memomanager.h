@@ -2,7 +2,9 @@
 #define MEMOMANAGER_H
 
 #include <QObject>
-#include <QStringList>
+#include <QList>
+#include <QPair>
+#include <QString>
 #include <QSqlDatabase>
 
 // 备忘录管理类
@@ -16,8 +18,8 @@ public:
     // 添加备忘录
     bool addMemo(const QString &title, const QString &content);
 
-    // 获取备忘录标题列表
-    QStringList listMemos();
+    // 首页仅显示最近三条，保留主键以区分同名备忘录
+    QList<QPair<int, QString>> recentMemos() const;
 
     // 根据ID获取备忘录内容
     QString memoContent(int id);
@@ -27,9 +29,6 @@ public:
 
     // 根据ID更新备忘录
     bool updateMemo(int id, const QString &newTitle, const QString &newContent);
-
-    // 根据标题获取ID
-    int getIdByTitle(const QString &title);
 
 private:
     // 数据库连接对象

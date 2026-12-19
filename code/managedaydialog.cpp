@@ -67,7 +67,7 @@ void ManageDayDialog::reload() {
     table->setRowCount(0);
 
     QSqlQuery q(DataBaseManager::instance()->db());
-    if (!q.exec("SELECT id, title, date FROM important_day ORDER BY date ASC")) {
+    if (!q.exec("SELECT id, title, date FROM important_day ORDER BY date ASC, id ASC")) {
         QMessageBox::critical(this, "数据库错误", q.lastError().text());
         return;
     }
@@ -79,7 +79,9 @@ void ManageDayDialog::reload() {
         }
 
         table->insertRow(row);
-        table->setItem(row, 0, new QTableWidgetItem(q.value(1).toString()));
+        auto *titleItem = new QTableWidgetItem(q.value(1).toString());
+        titleItem->setData(Qt::UserRole, q.value(0).toInt());
+        table->setItem(row, 0, titleItem);
         table->setItem(row, 1, new QTableWidgetItem(q.value(2).toString()));
         ++row;
     }
@@ -130,30 +132,24 @@ void ManageDayDialog::removeDay() {
         return;
     }
 
-    QString t = titleItem->text();
+    const int id = titleItem->data(Qt::UserRole).toInt();
     QString dStr = dateItem->text();
     QDate d = QDate::fromString(dStr, Qt::ISODate);
 
+    if (id <= 0) {
+        QMessageBox::warning(this, "数据错误", "无效ID！");
+        return;
+    }
     if (!d.isValid()) {
         QMessageBox::warning(this, "数据错误", "无效日期！");
         return;
     }
 
     if (QMessageBox::question(this, "确认删除", "确定要删除该记录吗？") == QMessageBox::Yes) {
-        QSqlQuery q(DataBaseManager::instance()->db());
-        q.prepare("SELECT id FROM important_day WHERE title = ? AND date = ?");
-        q.addBindValue(t);
-        q.addBindValue(d.toString(Qt::ISODate));
-
-        if (q.exec() && q.next()) {
-            int id = q.value(0).toInt();
-            if (!m_mgr->removeDay(id)) {
-                QMessageBox::warning(this, "失败", "删除失败！");
-            }
-            reload();
-        } else {
-            QMessageBox::warning(this, "查询失败", q.lastError().text());
+        if (!m_mgr->removeDay(id)) {
+            QMessageBox::warning(this, "失败", "删除失败！");
         }
+        reload();
     }
 }
 
@@ -171,9 +167,14 @@ void ManageDayDialog::onDoubleClick(const QModelIndex &index) {
         return;
     }
 
+    const int id = titleItem->data(Qt::UserRole).toInt();
     QString t = titleItem->text();
     QDate d = QDate::fromString(dateItem->text(), Qt::ISODate);
 
+    if (id <= 0) {
+        QMessageBox::warning(this, "数据错误", "无效ID！");
+        return;
+    }
     if (!d.isValid()) {
         QMessageBox::warning(this, "数据错误", "无效日期！");
         return;
@@ -198,19 +199,9 @@ void ManageDayDialog::onDoubleClick(const QModelIndex &index) {
             return;
         }
 
-        QSqlQuery q(DataBaseManager::instance()->db());
-        q.prepare("SELECT id FROM important_day WHERE title = ? AND date = ?");
-        q.addBindValue(t);
-        q.addBindValue(d.toString(Qt::ISODate));
-
-        if (q.exec() && q.next()) {
-            int id = q.value(0).toInt();
-            if (!m_mgr->updateDay(id, dia.title(), dia.date())) {
-                QMessageBox::warning(this, "失败", "更新失败！");
-            }
-            reload();
-        } else {
-            QMessageBox::warning(this, "查询失败", q.lastError().text());
+        if (!m_mgr->updateDay(id, dia.title(), dia.date())) {
+            QMessageBox::warning(this, "失败", "更新失败！");
         }
+        reload();
     }
 }
